@@ -1,7 +1,7 @@
 # Migration de kadath.fr vers le VPS
 
-> **Statut : plan validé par Steph le 21/12/2026, étapes 0 à 5 faites.** Reste la mise en
-> ligne (6 à 8, voir `DEPLOY.md`). Export du 21/12/2026 : les clients, projets et factures
+> **Statut : plan validé par Steph le 21/12/2026, site en ligne sur le
+> VPS le même jour** (voir `DEPLOY.md`). Export du 21/12/2026 : les clients, projets et factures
 > en ligne étaient ceux d'exemple ; seuls 2 textes et 26 messages sont repris. Le constat décrit
 > l'ancienne version, `dev` de `60073f0` à `4bf2c36`.
 
@@ -172,7 +172,7 @@ vérifier dans la console Firebase avant l'étape 6.
    sur le VPS avant de toucher au DNS.
 3. Changer les enregistrements `A` de `@`, `www` et `manage`, tous trois sur Firebase
    aujourd'hui. **Ne pas toucher aux `MX`** ni au SPF. `www` et `manage` renvoient une
-   erreur 404 actuellement : ils redirigeront vers kadath.fr.
+   erreur 404 actuellement : `www` redirige vers kadath.fr, `manage` est abandonné.
 4. Recharger Caddy, qui obtient alors le certificat. Coupure possible de quelques
    minutes : les navigateurs exigent HTTPS sur ce domaine (HSTS).
 5. Contrôler kadath.fr, sharo.fr et les deux démos, et ajouter kadath.fr à la

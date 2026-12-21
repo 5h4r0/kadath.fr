@@ -143,9 +143,9 @@ fixé par Caddy ; ne pas lire `X-Forwarded-For`, que le visiteur peut inventer.
 
 ### Pending / horizon
 
-- **Migration vers le VPS : code prêt, mise en ligne à faire** (`DEPLOY.md`,
-  `docs/MIGRATION_VPS.md`). D'ici là, Firebase sert encore l'ancienne version, et un
-  push sur `main` (peut-être `dev`) la remplacerait par ce code, qui n'y marche pas.
+- **En ligne sur le VPS depuis le 21/12/2026** (`DEPLOY.md`). Firebase et Supabase sont
+  gardés comme retour arrière : ne pousser ni `main` ni `dev` avant d'avoir coupé le
+  déploiement automatique de Firebase, qui remplacerait l'ancienne version.
 
 - **CookieYes — identifiant à confirmer à la reprise du projet.** Le code
   utilise `ef1fc7682b16315dca7139faf311fc93` (repris de l'ancien code en dur,

@@ -1,8 +1,9 @@
 # Mise en ligne de kadath.fr sur le VPS
 
-> **Étapes 1 à 3 faites le 21/12/2026** : le site tourne sur le VPS, sans être public.
-> Reste la bascule (étape 4). Chaque écriture sur le serveur, changement de DNS ou push
-> sur GitHub demande l'accord de Steph.
+> **En ligne depuis le 21/12/2026** sur kadath.fr et thinktwice.sokol.fr. Chaque
+> écriture sur le serveur, changement de DNS ou push sur GitHub demande l'accord de Steph.
+> Anciennes adresses, pour revenir à Firebase : `35.219.200.104` (`@` et `www` de
+> kadath.fr), `35.219.200.102` (`thinktwice` de sokol.fr).
 
 L'image est construite sur le poste : le VPS manquerait de mémoire. Le VPS a déjà
 Docker, le proxy Caddy commun et le PostgreSQL de Le Nécessaire (voir `deploy/README.md`
@@ -100,17 +101,16 @@ ssh vps 'docker run --rm --network proxy curlimages/curl -s -o /dev/null -w "%{h
 
 ## 4. Bascule (première mise en ligne)
 
-1. **La veille**, chez IONOS : durée de vie (TTL) des enregistrements `A` de `@`, `www`
-   et `manage` à 300 s. Noter leurs valeurs actuelles, pour le retour arrière.
-2. Fait le 21/12/2026 dans le dépôt lenecessaire.fr : sauvegarde nocturne, et blocs du
-   proxy (`deploy/proxy/Caddyfile`), déposés sur le VPS dans `~/proxy/Caddyfile.kadath`
-   **sans être activés**. Après la bascule, ajouter kadath.fr à `watch.yml`.
-3. Changer les `A` de `@`, `www` et `manage` vers l'adresse du VPS. **Ne pas toucher aux
+1. **La veille**, chez IONOS : durée de vie (TTL) des enregistrements `A` de `@` et `www`
+   à 300 s. Noter leurs valeurs actuelles, pour le retour arrière.
+2. Fait le 21/12/2026 dans le dépôt lenecessaire.fr : sauvegarde nocturne et blocs du
+   proxy (`deploy/proxy/Caddyfile`). Reste à ajouter kadath.fr à `watch.yml`.
+3. Changer les `A` de `@` et `www` vers l'adresse du VPS. **Ne pas toucher aux
    `MX` ni aux `TXT`** : ce sont les e-mails. Même changement pour `thinktwice` dans la
    zone de sokol.fr : le même site répond aux deux adresses, sans redirection. Attendre que l'adresse du VPS réponde :
 
 ```bash
-getent ahostsv4 kadath.fr www.kadath.fr manage.kadath.fr thinktwice.sokol.fr
+getent ahostsv4 kadath.fr www.kadath.fr thinktwice.sokol.fr
 ```
 
 4. Envoyer le Caddyfile et recharger Caddy (procédure « Modifier le proxy » de
