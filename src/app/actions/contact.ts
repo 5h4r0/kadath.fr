@@ -8,10 +8,11 @@ import { headers } from 'next/headers'
 import { createElement } from 'react'
 import ContactConfirmation from '@/emails/ContactConfirmation'
 import ContactNotification from '@/emails/ContactNotification'
-import { resend } from '@/lib/resend'
+import { sendMail } from '@/lib/mail'
 import { verifyTurnstile } from '@/lib/turnstile'
 import { contactSchema } from '@/lib/utils/schemas'
 
+const CONTACT_ADDRESS = 'thinktwice@sokol.fr'
 const DB_INSERT_TIMEOUT_MS = 5000
 
 type ContactResult = { success: true } | { success: false; error: string }
@@ -83,18 +84,17 @@ export async function sendContactMessage(formData: unknown): Promise<ContactResu
       createElement(ContactConfirmation, { firstName: first_name, name, locale }),
     )
 
-    // Send emails in parallel — Resend renvoie ses erreurs au lieu de les lever
-    const [notification, confirmation] = await Promise.all([
-      resend.emails.send({
-        from: 'thinktwice <thinktwice@thinktwice.sokol.fr>',
-        to: 'thinktwice@sokol.fr',
+    // Le visiteur est en adresse de réponse : répondre à la notification lui écrit
+    const [notification, confirmation] = await Promise.allSettled([
+      sendMail({
+        to: CONTACT_ADDRESS,
+        replyTo: email,
         subject: `[Contact] ${subject}`,
         html: notificationHtml,
       }),
-      resend.emails.send({
-        from: 'thinktwice <thinktwice@thinktwice.sokol.fr>',
-        replyTo: 'thinktwice <thinktwice@sokol.fr>',
+      sendMail({
         to: email,
+        replyTo: CONTACT_ADDRESS,
         subject:
           locale === 'fr'
             ? 'thinktwice | Votre message a bien été reçu'
@@ -103,11 +103,11 @@ export async function sendContactMessage(formData: unknown): Promise<ContactResu
       }),
     ])
 
-    if (confirmation.error) {
-      console.error('[contact action] confirmation email failed', confirmation.error)
+    if (confirmation.status === 'rejected') {
+      console.error('[contact action] confirmation email failed', confirmation.reason)
     }
-    if (notification.error) {
-      console.error('[contact action] notification email failed', notification.error)
+    if (notification.status === 'rejected') {
+      console.error('[contact action] notification email failed', notification.reason)
       // Ni enregistré ni envoyé : ne pas annoncer un succès au visiteur
       if (dbError) return { success: false, error: 'error_generic' }
     }

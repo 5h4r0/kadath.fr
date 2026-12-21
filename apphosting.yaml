@@ -37,10 +37,28 @@ env:
       - BUILD
       - RUNTIME
 
+  # E-mails — boîte IONOS, l'expéditeur est SMTP_USER
+  - variable: SMTP_HOST
+    value: smtp.ionos.fr
+    availability:
+      - RUNTIME
+
+  - variable: SMTP_PORT
+    value: "465"
+    availability:
+      - RUNTIME
+
+  - variable: SMTP_USER
+    value: contact@onirophonia.com
+    availability:
+      - RUNTIME
+
   # Secrets — stockés dans Cloud Secret Manager
   # Créer via : firebase apphosting:secrets:set <NOM>
-  - variable: RESEND_API_KEY
-    secret: RESEND_API_KEY
+  - variable: SMTP_PASSWORD
+    secret: SMTP_PASSWORD
+    availability:
+      - RUNTIME
 
   - variable: TURNSTILE_SECRET_KEY
     secret: TURNSTILE_SECRET_KEY

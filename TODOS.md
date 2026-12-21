@@ -12,7 +12,7 @@
 **Done:** 2026-04-07
 - Migration `20260101000019_contact_messages.sql`
 - `src/lib/turnstile/index.ts` — vérification Cloudflare Turnstile
-- `src/app/actions/contact.ts` — Server Action (Zod → ratelimit → Turnstile → DB → Resend)
+- `src/app/actions/contact.ts` — Server Action (Zod → ratelimit → Turnstile → DB → SMTP IONOS)
 - `src/emails/ContactNotification.tsx` + `ContactConfirmation.tsx` (bilingue)
 - `src/components/contact/ContactForm.tsx` — CC avec `@marsidev/react-turnstile`
 - `src/app/[locale]/(public)/contact/page.tsx`
@@ -22,7 +22,7 @@
 
 ### Firebase App Hosting — secrets configurés
 **Done:** 2026-04-07 — tous les secrets dans Secret Manager :
-`RESEND_API_KEY`, `TURNSTILE_SECRET_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
+`SMTP_PASSWORD`, `TURNSTILE_SECRET_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
 `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`
 `apphosting.yaml` mis à jour (vars publiques inline, secrets via référence).
 

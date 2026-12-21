@@ -180,16 +180,17 @@ export async function contactAction(formData: FormData) {
 
 ---
 
-## Emails — Resend
+## Emails — SMTP IONOS
 
 ```ts
-import { resend } from '@/lib/resend'
+import { sendMail } from '@/lib/mail'
 
-await resend.emails.send({
-  from: 'thinktwice <thinktwice@thinktwice.sokol.fr>',
-  to: [client.email],
+// Lève une erreur en cas d'échec. L'expéditeur est toujours SMTP_USER.
+await sendMail({
+  to: client.email,
+  replyTo: 'thinktwice@sokol.fr',
   subject: 'Nouvelle facture disponible',
-  react: InvoiceEmail({ invoice, url: signedUrl }),
+  html: await render(createElement(InvoiceEmail, { invoice, url: signedUrl })),
 })
 ```
 
@@ -395,7 +396,7 @@ rarement. Ils vivent ici désormais.
 | next-intl                  | i18n — fr + en                                               |
 | Zod                        | Validation schémas                                           |
 | Supabase (`@supabase/ssr`) | Auth + DB + Storage                                          |
-| Resend + React Email       | Emails transactionnels                                       |
+| SMTP IONOS + React Email   | Emails transactionnels                                       |
 | Stripe                     | Checkout + webhook signé                                     |
 | TipTap                     | Éditeur de contenu riche CMS                                 |
 | isomorphic-dompurify       | Sanitisation HTML TipTap                                     |
@@ -413,7 +414,7 @@ rarement. Ils vivent ici désormais.
 
 | Secret                      | Usage                                          |
 |-----------------------------|------------------------------------------------|
-| `RESEND_API_KEY`            | Envoi emails transactionnels                   |
+| `SMTP_*` (4 variables)      | Envoi emails transactionnels                   |
 | `TURNSTILE_SECRET_KEY`      | Vérification Cloudflare Turnstile côté serveur |
 | `SUPABASE_SERVICE_ROLE_KEY` | Insert `contact_messages` (bypass RLS)         |
 | `UPSTASH_REDIS_REST_URL`    | Rate limiting                                  |

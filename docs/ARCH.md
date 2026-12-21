@@ -22,7 +22,7 @@
 14. [Formulaire de contact](#14-formulaire-de-contact)
 15. [Paiement Stripe](#15-paiement-stripe)
 16. [PDF — react-pdf](#16-pdf--react-pdf)
-17. [Emails — Resend](#17-emails--resend)
+17. [Emails — SMTP IONOS](#17-emails--smtp-ionos)
 18. [Cache & Revalidation](#18-cache--revalidation)
 19. [Rate Limiting](#19-rate-limiting)
 20. [Logs & Monitoring](#20-logs--monitoring)
@@ -135,7 +135,7 @@ TXT   manage  → firebase-site-verification=...
 
 | Outil | Rôle |
 |---|---|
-| **Resend** | Emails transactionnels |
+| **SMTP IONOS** | Emails transactionnels |
 | **@react-email/render** | Rendu HTML emails (dépendance explicite requise pour Firebase build) |
 | **@react-pdf/renderer** | Génération PDF devis/factures |
 
@@ -212,7 +212,7 @@ kadath.fr/
 │   │   │   ├── client.ts         → browser client
 │   │   │   ├── server.ts         → SSR client (cookies)
 │   │   │   └── middleware.ts     → session refresh middleware
-│   │   ├── resend/index.ts
+│   │   ├── mail/index.ts
 │   │   ├── stripe/index.ts
 │   │   ├── ratelimit/index.ts    → slidingWindow 5/10min
 │   │   └── utils/
@@ -278,7 +278,7 @@ kadath.fr/
 
 ```
 1. Formulaire → Cloudflare Turnstile → Supabase signUp()
-2. Email confirmation (Resend)
+2. Email confirmation (SMTP IONOS)
 3. Clic lien → compte activé
 4. Page acceptation CGU + cookies → INSERT consents
 5. Accès /[locale]/customer/
@@ -287,7 +287,7 @@ kadath.fr/
 ### Flux changement mot de passe
 
 ```
-1. Demande espace client → email lien signé (Resend)
+1. Demande espace client → email lien signé (SMTP IONOS)
 2. Clic → /[locale]/auth/confirm-password-change
 3. Modification après confirmation uniquement
 ```
@@ -534,7 +534,7 @@ ContactForm (CC)
       2. ratelimit.limit(ip)              (Upstash Redis — 5 req/10 min)
       3. verifyTurnstile(token)           (Cloudflare Turnstile server-side)
       4. supabase.from('contact_messages').insert()  (service role)
-      5. Promise.all([resend notification, resend confirmation])
+      5. Promise.allSettled([notification, confirmation]) — envoyés même si l'INSERT échoue
   → { success: true } | { success: false; error: string }
 ```
 
@@ -599,7 +599,7 @@ const { data: url } = await supabase.storage
 
 ---
 
-## 17. Emails — Resend
+## 17. Emails — SMTP IONOS
 
 | Email | Déclencheur |
 |---|---|
@@ -611,7 +611,7 @@ const { data: url } = await supabase.storage
 | Nouveau message (admin ↔ client) | INSERT messages |
 | Nouveau devis / facture | Changement statut sent |
 | Facture en retard | Scheduled (cron) |
-| Formulaire contact | Formulaire public → INSERT `contact_messages` → Resend notification + confirmation |
+| Formulaire contact | Formulaire public → INSERT `contact_messages` → e-mails notification + confirmation |
 
 ---
 
@@ -715,7 +715,7 @@ Secrets serveur dans Google Cloud Secret Manager, référencés par nom dans `ap
 
 | Secret | Rôle |
 |---|---|
-| `RESEND_API_KEY` | Emails transactionnels |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | Emails transactionnels |
 | `TURNSTILE_SECRET_KEY` | Vérification Turnstile server-side |
 | `SUPABASE_SERVICE_ROLE_KEY` | Accès Supabase service role |
 | `UPSTASH_REDIS_REST_URL` | Upstash Redis URL |
@@ -735,7 +735,7 @@ Secrets serveur dans Google Cloud Secret Manager, référencés par nom dans `ap
 | Upstash Redis | 0€ (free tier) |
 | SSL | 0€ (Firebase) |
 | Stripe | 1.5% + 0.25€/transaction |
-| Resend | 0€ (free tier : 3000 emails/mois) |
+| SMTP IONOS | 0€ (boîte existante) |
 
 ---
 

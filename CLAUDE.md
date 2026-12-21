@@ -77,7 +77,7 @@ Email+password / magic link / Google OAuth / GitHub OAuth
 → Middleware refresh session
 ```
 
-- Inscription client libre + confirmation email (Resend) + Cloudflare Turnstile
+- Inscription client libre + confirmation email (SMTP IONOS) + Cloudflare Turnstile
 - Admin/Editor : invitation uniquement via `inviteUserByEmail()`
 - 2FA optionnel (TOTP)
 
