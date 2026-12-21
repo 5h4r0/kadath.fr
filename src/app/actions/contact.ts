@@ -12,6 +12,8 @@ import { resend } from '@/lib/resend'
 import { verifyTurnstile } from '@/lib/turnstile'
 import { contactSchema } from '@/lib/utils/schemas'
 
+const DB_INSERT_TIMEOUT_MS = 5000
+
 type ContactResult = { success: true } | { success: false; error: string }
 
 export async function sendContactMessage(formData: unknown): Promise<ContactResult> {
@@ -57,20 +59,21 @@ export async function sendContactMessage(formData: unknown): Promise<ContactResu
       process.env.SUPABASE_SERVICE_ROLE_KEY ?? '',
     )
 
-    const { error: dbError } = await supabase.from('contact_messages').insert({
-      first_name,
-      name,
-      email,
-      subject,
-      message,
-      ip_address: ip,
-      turnstile_verified: true,
-    })
+    const { error: dbError } = await supabase
+      .from('contact_messages')
+      .insert({
+        first_name,
+        name,
+        email,
+        subject,
+        message,
+        ip_address: ip,
+        turnstile_verified: true,
+      })
+      .abortSignal(AbortSignal.timeout(DB_INSERT_TIMEOUT_MS))
 
-    if (dbError) {
-      console.error('[contact action] DB insert failed', dbError)
-      return { success: false, error: 'error_generic' }
-    }
+    // Base injoignable : on continue, l'e-mail suffit à transmettre le message
+    if (dbError) console.error('[contact action] DB insert failed', dbError)
 
     // Render email templates
     const notificationHtml = await render(
@@ -80,8 +83,8 @@ export async function sendContactMessage(formData: unknown): Promise<ContactResu
       createElement(ContactConfirmation, { firstName: first_name, name, locale }),
     )
 
-    // Send emails in parallel
-    await Promise.all([
+    // Send emails in parallel — Resend renvoie ses erreurs au lieu de les lever
+    const [notification, confirmation] = await Promise.all([
       resend.emails.send({
         from: 'thinktwice <thinktwice@thinktwice.sokol.fr>',
         to: 'thinktwice@sokol.fr',
@@ -99,6 +102,15 @@ export async function sendContactMessage(formData: unknown): Promise<ContactResu
         html: confirmationHtml,
       }),
     ])
+
+    if (confirmation.error) {
+      console.error('[contact action] confirmation email failed', confirmation.error)
+    }
+    if (notification.error) {
+      console.error('[contact action] notification email failed', notification.error)
+      // Ni enregistré ni envoyé : ne pas annoncer un succès au visiteur
+      if (dbError) return { success: false, error: 'error_generic' }
+    }
 
     return { success: true }
   } catch (e) {

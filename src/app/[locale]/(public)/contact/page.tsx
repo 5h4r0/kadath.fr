@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
-import { notFound } from 'next/navigation'
 import ContactSection from '@/components/contact/ContactSection'
 import { ContactContentSchema } from '@/lib/cms/schemas'
+import { CONTACT_FALLBACK } from '@/lib/homepage-fallback'
 import { publicReadSignal } from '@/lib/supabase/public-read'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -28,12 +28,14 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
 
   const rawContent = data?.content?.[locale] ?? data?.content?.fr
   const parsed = ContactContentSchema.safeParse(rawContent)
-
-  if (!parsed.success) notFound()
+  // Base injoignable ou section absente : mêmes textes de secours que l'accueil
+  const content = parsed.success
+    ? parsed.data
+    : ContactContentSchema.parse(CONTACT_FALLBACK[locale] ?? CONTACT_FALLBACK.fr)
 
   return (
     <main className="min-h-screen bg-tt-bg font-grotesk text-white">
-      <ContactSection content={parsed.data} headingLevel="h1" autoFocus />
+      <ContactSection content={content} headingLevel="h1" autoFocus />
     </main>
   )
 }

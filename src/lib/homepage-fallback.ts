@@ -504,3 +504,7 @@ export const HOMEPAGE_FALLBACK: PageSection[] = [
     },
   },
 ]
+
+/** Section contact seule, pour la page /contact. */
+export const CONTACT_FALLBACK: PageSection['content'] =
+  HOMEPAGE_FALLBACK.find((section) => section.type === 'contact')?.content ?? {}
