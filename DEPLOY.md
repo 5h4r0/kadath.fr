@@ -1,8 +1,8 @@
 # Mise en ligne de kadath.fr sur le VPS
 
-> **Pas encore faite.** Les commandes de base, de comptes et l'image ont été essayées le
-> 21/12/2026 en local, sur une copie du montage du VPS. Chaque étape qui écrit sur le
-> serveur, change le DNS ou pousse sur GitHub demande l'accord de Steph.
+> **Étapes 1 à 3 faites le 21/12/2026** : le site tourne sur le VPS, sans être public.
+> Reste la bascule (étape 4). Chaque écriture sur le serveur, changement de DNS ou push
+> sur GitHub demande l'accord de Steph.
 
 L'image est construite sur le poste : le VPS manquerait de mémoire. Le VPS a déjà
 Docker, le proxy Caddy commun et le PostgreSQL de Le Nécessaire (voir `deploy/README.md`
@@ -102,10 +102,9 @@ ssh vps 'docker run --rm --network proxy curlimages/curl -s -o /dev/null -w "%{h
 
 1. **La veille**, chez IONOS : durée de vie (TTL) des enregistrements `A` de `@`, `www`
    et `manage` à 300 s. Noter leurs valeurs actuelles, pour le retour arrière.
-2. Dans le dépôt lenecessaire.fr, ajouter les blocs de
-   [deploy/vps/Caddyfile](deploy/vps/Caddyfile) à `deploy/proxy/Caddyfile`, et la ligne
-   `dump lenecessaire-db-1 lenecessaire kadath` à `deploy/vps/bin/backup.sh`. **Sans
-   elle, kadath.fr n'est pas sauvegardé.** Ajouter aussi kadath.fr à `watch.yml`.
+2. Fait le 21/12/2026 dans le dépôt lenecessaire.fr : sauvegarde nocturne, et blocs du
+   proxy (`deploy/proxy/Caddyfile`), déposés sur le VPS dans `~/proxy/Caddyfile.kadath`
+   **sans être activés**. Après la bascule, ajouter kadath.fr à `watch.yml`.
 3. Changer les `A` de `@`, `www` et `manage` vers l'adresse du VPS. **Ne pas toucher aux
    `MX` ni aux `TXT`** : ce sont les e-mails. Même changement pour `thinktwice` dans la
    zone de sokol.fr : le même site répond aux deux adresses, sans redirection. Attendre que l'adresse du VPS réponde :
