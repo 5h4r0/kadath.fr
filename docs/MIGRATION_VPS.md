@@ -1,7 +1,8 @@
 # Migration de kadath.fr vers le VPS
 
-> **Statut : plan à valider par Steph.** Aucun code écrit. Mesures du 21/12/2026,
-> sur `dev` (`60073f0` à `4bf2c36`).
+> **Statut : plan validé par Steph le 21/12/2026, étapes 1 à 5 faites.** Restent l'export
+> de Supabase (étape 0) et la mise en ligne (6 à 8, voir `DEPLOY.md`). Le constat décrit
+> l'ancienne version, `dev` de `60073f0` à `4bf2c36`.
 
 But : sortir de Firebase App Hosting et de Supabase. Le site garde l'adresse
 kadath.fr et tourne dans Docker sur le VPS, derrière le proxy Caddy commun.

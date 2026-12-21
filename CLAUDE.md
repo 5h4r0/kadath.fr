@@ -5,22 +5,22 @@
 
 ## thinktwice Project Overview
 
-**kadath.fr** est une plateforme fullstack Next.js 15 (App Router) — portfolio développeur freelance avec boutique et backoffice CMS.
+**kadath.fr** est une le site vitrine ThinkTwice et son backoffice, en Next.js 16 (App Router), PostgreSQL et Docker.
 
 ### Zones
 
 | Zone             | URL                            | Description                         |
 |------------------|--------------------------------|-------------------------------------|
-| Site vitrine     | `kadath.fr`                    | Portfolio + boutique                |
-| Backoffice admin | `kadath.fr/manage`             | CMS — pages, utilisateurs, factures |
-| Espace client    | `kadath.fr/[locale]/customer/` | Compte client — RUD                 |
+| Site vitrine     | `kadath.fr/[locale]`           | Accueil, pages CMS, contact         |
+| Backoffice       | `kadath.fr/manage`             | CMS, clients, projets, factures     |
 
 ### Documentation complète
 
 | Fichier        | Rôle                                                                    |
 |----------------|-------------------------------------------------------------------------|
 | `docs/ARCH.md` | Architecture complète + rationale                                       |
-| `docs/REF.md`  | Référence technique : patterns, inventaires, secrets, historique livré  |
+| `docs/REF.md`  | Recettes : requête, action, migration                                   |
+| `DEPLOY.md`    | Mise en ligne sur le VPS, retour arrière                                |
 
 Les conventions communes à tous les projets Node/TypeScript (interdiction de
 `any` et de `SELECT *`, Zod sur les entrants, suppression douce, convention de
@@ -34,7 +34,10 @@ commit avec emoji) sont dans le `CLAUDE.md` global, pas répétées ici.
 pnpm dev              # dev server (localhost:3000)
 pnpm build            # production build
 pnpm type-check       # TypeScript check
-pnpm test             # Vitest unit + component tests
+docker compose up -d db   # PostgreSQL local, requis par dev et test
+pnpm db migrate       # puis `pnpm db seed` la première fois
+pnpm user <email> admin   # crée un compte ou change son mot de passe
+pnpm test             # Vitest, sur un vrai PostgreSQL (base kadath_test)
 pnpm check            # Biome lint + format check (CI)
 pnpm format           # Biome auto-format
 ```
@@ -45,58 +48,38 @@ Pre-commit : Husky exécute `pnpm type-check` + `pnpm lint-staged` (Biome) autom
 
 ## Architecture
 
-### Route Groups (`src/app/[locale]/`)
-
-| Group | Path | Cache |
-|---|---|---|
-| `(public)` | `/`, boutique, about, contact, legal | SC + `force-cache` ou `revalidate: 60` |
-| `(customer)` | `/customer/profil`, `/customer/commandes/[id]` | SC + `no-store` |
-| `(admin)` | `/manage/dashboard`, `/manage/produits`, etc. | SC + `no-store` |
-| `auth/` | `/auth/login`, `/auth/setup-password`, etc. | — |
-| API routes | `/api/auth/session`, `/api/webhooks/stripe`, etc. | — |
+- `src/server/` : base, sessions, droits. Réservé au serveur.
+- `src/app/actions/` : toutes les actions serveur, et seulement là.
+- `src/app/[locale]/(public)` : vitrine. `src/app/manage` : backoffice.
+- Pages lues en base à chaque visite. Rien n'est produit à la construction : il n'y a
+  pas de base à ce moment-là.
 
 ### I18n
 
 - `fr` (défaut), `en` — segment `[locale]` App Router
 - Config : `src/i18n/request.ts`
 - Messages : `messages/fr.json` + `messages/en.json`
-- Clés : `common`, `nav`, `auth`, `admin`, `customer`, `cms`, `home`, `about`, `contact`, `legal`
 
 ### Server vs Client Components
 
-- **SC** — fetch DB, logique métier, affichage. Zéro JS envoyé au client.
-- **CC** — UI interactive uniquement : panier (Zustand), formulaires, Stripe Elements.
-- Cache granulaire par fetch : `force-cache` / `revalidate: 60` / `no-store`.
+- **SC** — lecture en base, affichage. Zéro JS envoyé au client.
+- **CC** — UI interactive uniquement.
 
-### Auth Flow (Supabase)
+### Droits et sessions
 
-```
-Email+password / magic link / Google OAuth / GitHub OAuth
-→ Supabase Auth
-→ Session cookie httpOnly (SSR via @supabase/ssr)
-→ Middleware refresh session
-```
+- **Toute page et toute action du backoffice commence par `requireRole('editor' | 'admin')`**
+  (`src/server/access.ts`). Il n'y a plus de RLS : rien d'autre ne protège les données.
+- Une nouvelle action se classe dans `tests/access.test.ts`, sinon le test échoue.
+- Un éditeur n'a que le CMS ; clients, projets et factures sont à l'administrateur.
+- `requireRole` et `redirect` lèvent une exception : jamais dans un `try`.
+- Cookie `httpOnly`, `sameSite: strict`, `secure` en production ; session en base.
 
-- Inscription client libre + confirmation email (SMTP IONOS) + Cloudflare Turnstile
-- Admin/Editor : invitation uniquement via `inviteUserByEmail()`
-- 2FA optionnel (TOTP)
+### Base
 
-### Data Layer
-
-- **`src/types/supabase.ts` est la source de vérité du schéma.** Ne pas lire
-  `supabase/migrations/*.sql` sauf demande explicite de changement de schéma.
-- **Supabase (PostgreSQL)** — toutes les données. RLS activé.
-- Schéma `public` — 20 tables. Voir `docs/ARCH.md` pour le modèle complet.
-- **Supabase Storage** — 4 buckets : `media` (public), `projects`, `attachments`, `documents` (privés, signed URLs 1h).
-- Clients : `src/lib/supabase/client.ts` (browser) et `src/lib/supabase/server.ts` (SSR).
-- Types générés : `supabase gen types typescript --local > src/types/supabase.ts`
-- Migrations : `supabase/migrations/` (001→019) — Seed : `supabase/seed.sql`
-- Full-text search GIN sur `cms_pages` (fr+en), `clients`, `projects`, `quotes`, `invoices` (migration 015)
-
-### Soft Delete
-
-Jamais de `DELETE` en base — toujours `deleted_at TIMESTAMPTZ` (NULL = actif).
-**Obligatoire sur les données financières** (devis, factures, paiements).
+- Schéma : `db/migrations/`, source de vérité. Une migration appliquée ne se modifie plus.
+- `pg` sans ORM : `query()` de `src/server/db.ts`, un seul pool. Ne jamais créer de
+  client à chaque requête : la fuite de mémoire arrêtait l'ancienne version.
+- Suppression douce (`deleted_at`), **obligatoire sur clients, projets et factures**.
 
 ### Forms & Validation
 
@@ -106,31 +89,23 @@ const result = schema.safeParse(formData)
 if (!result.success) return { error: result.error.flatten() }
 ```
 
-### Sanitisation TipTap
+### Texte riche TipTap
 
-```ts
-import DOMPurify from 'isomorphic-dompurify'
-const clean = DOMPurify.sanitize(tiptapHtml)
-```
-Obligatoire sur tout champ HTML riche avant stockage en DB.
+`src/lib/tiptap/tiptapToHtml.ts` échappe le texte et ne laisse sortir que les balises
+prévues. Tout nouvel attribut (lien, image) doit y être contrôlé.
 
 ### UI Strategy
 
 - **Site vitrine / portfolio** → Tailwind pur — design custom ThinkTwice (**Space Grotesk** + **Source Sans 3** via `next/font/google`). Helvetica Condensed disponible en woff2 dans `public/fonts/` pour élément ui & formulaires.
-- **Backoffice + espace client** → shadcn/ui — composants Radix accessibles, personnalisés Tailwind
+- **Backoffice ** → shadcn/ui — composants Radix accessibles, personnalisés Tailwind
 - shadcn/ui n'est pas une dépendance externe — composants copiés dans `src/components/ui/`
 - Composants existants : `button`, `input`, `textarea`, `label` — stylés avec tokens `tt-bg` / `tt-accent`
 - **Exception formulaire contact** : shadcn/ui utilisé sur la vitrine pour ce formulaire (cohérence Radix/CVA déjà en place)
 
-### Rate Limiting
+### Limites d'envois
 
-`src/lib/ratelimit/index.ts` — Upstash Redis, slidingWindow 5 req / 10 min.
-Sur : contact, login, inscription, magic link, changement mot de passe.
-
-⚠️ **Ne pas importer `ratelimit` au niveau module dans un server action** — instancier `Redis` et `Ratelimit` à l'intérieur de la fonction pour que les erreurs d'init soient catchées.
-
-Le formulaire de contact est fonctionnel en prod ; ses fichiers et son pipeline
-sont inventoriés dans `docs/REF.md`.
+`allowAttempt` (`src/server/rate-limit.ts`), en base. L'adresse vient de `X-Real-IP`,
+fixé par Caddy ; ne pas lire `X-Forwarded-For`, que le visiteur peut inventer.
 
 ---
 
@@ -138,17 +113,14 @@ sont inventoriés dans `docs/REF.md`.
 
 - **Biome** — pas ESLint + Prettier
 - **PNPM** — pas npm/yarn
-- **Supabase** — auth + PostgreSQL + Storage (pas Firebase Auth/Firestore/Storage)
-- **Firebase App Hosting** — conteneurisation automatique (Cloud Run, eu-west4)
-  - Secrets dans Google Cloud Secret Manager via `firebase apphosting:secrets:set`
-  - `apphosting.yaml` : vars publiques en clair, secrets via référence Secret Manager
-  - ⚠️ Toujours utiliser `printf` (pas `echo`) pour créer les secrets — `echo` ajoute un `\n`
+- **PostgreSQL + `pg`** — base partagée avec Le Nécessaire sur le VPS, utilisateur dédié
+- **Docker derrière Caddy** — image construite sur le poste, 256 Mo au plus
 - **next-intl** — i18n App Router
 - **Vitest** — pas Jest
 - **Monolithe modulaire** — pas microservices
 - **Cookies httpOnly** — pas localStorage
 - **Soft delete** partout sur données financières
-- **shadcn/ui** pour backoffice + espace client — Tailwind pur pour vitrine
+- **shadcn/ui** pour backoffice — Tailwind pur pour vitrine
 - **TipTap** — pas Lexical
 
 ---
@@ -156,58 +128,33 @@ sont inventoriés dans `docs/REF.md`.
 ## Règles de développement (propres à ce projet)
 
 - **Toujours travailler sur la branche `dev`** — jamais commiter sur `main` directement (`main` = production)
-- DOMPurify sur tout HTML TipTap avant stockage
-- Signups publics admin/editor interdits — invitation uniquement
+- Aucun compte ne se crée depuis le site : `pnpm user`
 - Types inférés depuis Zod — pas de duplication manuelle
 
 ---
 
 ## Environment
 
-```
-.env.local   → dev local (gitignored)
-```
-
-Variables requises → voir `.env.local` (template avec clés vides versionné).
-Les cinq secrets Firebase App Hosting et la config Upstash sont listés dans
-`docs/REF.md`.
+| Fichier | Contenu | Versionné |
+|---|---|---|
+| `.env.development`, `.env.production` | `NEXT_PUBLIC_*` seulement | oui |
+| `.env.example` | modèle de `.env.local`, **jamais de vraie valeur** : dépôt public | oui |
+| `.env.local` | réglages privés, **aucun `NEXT_PUBLIC_*`** (il écraserait `.env.production` dans l'image) | non |
 
 ### Pending / horizon
 
-- **Migration prévue vers le VPS Ionos de Steph — décision du 12/10/2026.**
-  Le site garde son adresse, kadath.fr. Ce VPS héberge déjà sharo.fr et
-  lenecessaire.fr. Firebase App Hosting et Supabase sortent du projet. D'ici là,
-  ne plus investir dans du spécifique à ces deux plateformes. Ce que la
-  migration implique :
-  - hébergement → VPS, voir le skill `/deploy-vps-sharo` : Docker, derrière le
-    proxy Caddy commun, qui gère aussi les certificats ;
-  - mémoire → 1,8 Go partagés entre tous les sites : mesurer avant de migrer ;
-  - Supabase Auth → authentification maison par cookie `httpOnly` + `secure`,
-    comme z0mbiez0ne, ce qui rejoint la convention d'authentification globale ;
-  - Supabase PostgreSQL → PostgreSQL sur le VPS. **Le RLS disparaît** : les 20
-    tables s'appuient dessus aujourd'hui, les règles d'accès devront remonter
-    dans le code ;
-  - Supabase Storage (4 buckets, URL signées) → volume disque + service de
-    signature à écrire ;
-  - Secret Manager → fichiers `.env` sur le VPS, hors du dépôt ;
-  - disparaissent : `apphosting.yaml`, les cinq secrets Secret Manager, le build
-    Cloud Run, et le déploiement au push sur `main`.
+- **Migration vers le VPS : code prêt, mise en ligne à faire** (`DEPLOY.md`,
+  `docs/MIGRATION_VPS.md`). D'ici là, Firebase sert encore l'ancienne version, et un
+  push sur `main` (peut-être `dev`) la remplacerait par ce code, qui n'y marche pas.
 
 - **CookieYes — identifiant à confirmer à la reprise du projet.** Le code
   utilise `ef1fc7682b16315dca7139faf311fc93` (repris de l'ancien code en dur,
   désormais dans `NEXT_PUBLIC_COOKIEYES_ID`). Un autre identifiant circule :
   `ca075d3de3f57eedb013bec0e6988855`. Vérifier dans le tableau de bord
   CookieYes lequel correspond à kadath.fr avant la prochaine mise en ligne de
-  la bannière — avec le mauvais, elle chargera les réglages d'un autre site.
+  la bannière — avec le mauvais, elle chargera les réglages d'un autre site. Constat du
+  21/12/2026 : CookieYes refuse de s'afficher hors de l'adresse enregistrée dans son compte.
 
-> Dernière revue : 2026-04-21. **À réviser** : six mois d'écart avec la date du jour.
-
-- Customer space — zéro route implémentée (prochain sprint)
-- Parser Zod sur `heroSection.content` et autres sections CMS (double-cast `as unknown as` — TODO)
-- 3 fonctions Supabase avec `search_path` mutable à corriger (migration 20260418000026)
-- 2 migrations orphelines remote à investiguer (`20260328204743`, `20260328212411`)
-- Avant `supabase db push` : activer Custom Access Token Hook dans Dashboard → Auth → Hooks
+- Section `contact` du CMS masquée : `/contact` affiche encore le contenu de secours.
 - `@dnd-kit` drag-and-drop `order_index` — différé
-- TipTap editor pour `cms_pages.sections` — différé
-- Login `?redirect=` param écrit mais ignoré — implémentation pending
 - BUG-8 `contact@kadath.fr` bounce — mailbox non créée sur Ionos, forwarding à configurer

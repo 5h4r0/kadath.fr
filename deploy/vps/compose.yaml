@@ -1,0 +1,24 @@
+# kadath.fr sur le VPS. Copié dans ~/kadath. Voir DEPLOY.md.
+# La base est celle de Le Nécessaire (lenecessaire-db-1), avec un utilisateur et une
+# base réservés à kadath.fr. Réglages privés : kadath.env, sur le VPS seulement.
+name: kadath
+
+services:
+  app:
+    image: kadath:${TAG:-latest}
+    restart: unless-stopped
+    env_file: kadath.env
+    environment:
+      NODE_OPTIONS: --max-old-space-size=160
+    networks:
+      - database
+      - proxy
+    # Mémoire du VPS partagée : 150 Mo mesurés sous charge.
+    mem_limit: 256m
+
+networks:
+  database:
+    name: lenecessaire_internal
+    external: true
+  proxy:
+    external: true

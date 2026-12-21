@@ -1,0 +1,21 @@
+# Blocs à ajouter au Caddyfile commun, tenu dans le dépôt lenecessaire.fr
+# (deploy/proxy/Caddyfile). `no_probes` y est déjà défini. Pas de `https_only` ni de
+# `no_robots` : l'application envoie elle-même HSTS, et Google doit pouvoir lire le site.
+kadath.fr {
+	import no_probes
+	request_body {
+		max_size 2MB
+	}
+	# X-Real-IP sert aux limites d'essais : fixé ici, jamais par le navigateur.
+	reverse_proxy kadath-app-1:3000 {
+		header_up X-Real-IP {remote_host}
+	}
+}
+
+www.kadath.fr, thinktwice.sokol.fr {
+	redir https://kadath.fr{uri} permanent
+}
+
+manage.kadath.fr {
+	redir https://kadath.fr/manage permanent
+}
