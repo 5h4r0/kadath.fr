@@ -7,10 +7,7 @@ L'image est construite sur le poste : le VPS manquerait de mémoire. Le VPS a d�
 Docker, le proxy Caddy commun et le PostgreSQL de Le Nécessaire (voir `deploy/README.md`
 du dépôt lenecessaire.fr).
 
-## ⚠️ Avant le premier push
-
-Tant que le projet Firebase existe, il redéploie au push. Vérifier qu'il est supprimé,
-ou que son dépôt GitHub est déconnecté. Ensuite, pousser ne déploie plus rien.
+Pousser sur GitHub ne déploie rien : le projet Firebase est supprimé.
 
 ## 1. Préparer le VPS (une fois)
 
@@ -63,21 +60,13 @@ ssh vps 'docker image inspect kadath:latest >/dev/null 2>&1 && docker tag kadath
 ssh vps 'cd ~/kadath && docker compose run --rm app node scripts/db.mjs migrate'
 ```
 
-La première fois seulement, ajouter le contenu de départ, puis les données de l'ancienne
-base Supabase :
+Sur une base neuve, restaurer un export (données personnelles : **jamais dans un dépôt**) :
 
 ```bash
-ssh vps 'cd ~/kadath && docker compose run --rm app node scripts/db.mjs seed'
+ssh vps 'docker exec -i lenecessaire-db-1 psql -U lenecessaire -d kadath -q -v ON_ERROR_STOP=1' < ~/kadath-export/kadath-2026-12-21.sql
 ```
 
-```bash
-ssh vps 'docker exec -i lenecessaire-db-1 psql -U lenecessaire -d kadath -q' < ~/kadath-supabase-export/import.sql
-```
-
-`import.sql` reprend les mentions légales, la politique de confidentialité et les 26
-messages de contact, puis retire les clients, projets et factures d'exemple. Il peut être
-relancé sans doublon. Ce dossier n'existe que sur le poste de Steph et contient des
-données personnelles : **jamais dans un dépôt**.
+L'export contient déjà les tables : le charger **avant** `migrate`, dans une base vide.
 
 Créer le compte. Le mot de passe s'affiche une seule fois :
 
@@ -132,7 +121,7 @@ ssh vps 'cd ~/kadath && TAG=previous docker compose up -d'
   dépôt lenecessaire.fr).
 
 Firebase et Supabase sont abandonnés (décision de Steph, 21/12/2026) : on n'y revient plus.
-La dernière copie de Supabase est dans `~/kadath-supabase-export`, sur le poste.
+L'export SQL du jour de la migration est dans `~/kadath-export`, sur le poste.
 
 ## Mettre à jour ensuite
 
