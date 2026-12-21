@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { publicReadSignal } from '@/lib/supabase/public-read'
 
 export interface FooterLegalLink {
   id: string
@@ -24,12 +25,16 @@ export async function fetchFooterSettings(): Promise<FooterSettings> {
     supabase
       .from('settings')
       .select('key, value')
-      .in('key', ['footer_copyright_fr', 'footer_copyright_en']),
+      .in('key', ['footer_copyright_fr', 'footer_copyright_en'])
+      .abortSignal(publicReadSignal())
+      .retry(false),
     supabase
       .from('footer_legal_links')
       .select('id, zone, order_index, cms_pages(slug, title)')
       .order('zone')
-      .order('order_index'),
+      .order('order_index')
+      .abortSignal(publicReadSignal())
+      .retry(false),
   ])
 
   const get = (key: string) => settingsData?.find((r) => r.key === key)?.value ?? null

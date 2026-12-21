@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
+import { publicReadSignal } from '@/lib/supabase/public-read'
 import { createClient } from '@/lib/supabase/server'
 import { tiptapToHtml } from '@/lib/tiptap/tiptapToHtml'
 
@@ -18,6 +19,8 @@ async function fetchPage(slug: string) {
     .select('id, title, resume, sections, robots, published')
     .eq('slug', slug)
     .is('deleted_at', null)
+    .abortSignal(publicReadSignal())
+    .retry(false)
     .single()
   return data
 }

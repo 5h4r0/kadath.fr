@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { cookies } from 'next/headers'
+import { publicReadSignal } from '@/lib/supabase/public-read'
 import { createClient } from '@/lib/supabase/server'
 
 // La barre finale est retirée : en production la variable en portait une,
@@ -36,6 +37,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .select('slug, updated_at, lang')
     .eq('published', true)
     .is('deleted_at', null)
+    .abortSignal(publicReadSignal())
+    .retry(false)
 
   const cmsRoutes: MetadataRoute.Sitemap = (pages ?? []).map((page) => ({
     url: `${baseUrl}/${page.lang}/${page.slug}`,

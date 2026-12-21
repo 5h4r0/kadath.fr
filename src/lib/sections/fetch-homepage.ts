@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { HOMEPAGE_FALLBACK } from '@/lib/homepage-fallback'
+import { publicReadSignal } from '@/lib/supabase/public-read'
 import type { PageSection } from '@/types/page-sections'
 
 export async function fetchHomepageSections(): Promise<PageSection[]> {
@@ -13,6 +14,8 @@ export async function fetchHomepageSections(): Promise<PageSection[]> {
       .from('cms_pages')
       .select('id, page_sections(id, page_id, type, order_index, is_visible, content)')
       .eq('slug', 'homepage')
+      .abortSignal(publicReadSignal())
+      .retry(false)
       .single()
 
     const sections = data?.page_sections ?? []

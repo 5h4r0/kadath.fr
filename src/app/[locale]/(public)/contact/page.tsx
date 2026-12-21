@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { notFound } from 'next/navigation'
 import ContactSection from '@/components/contact/ContactSection'
 import { ContactContentSchema } from '@/lib/cms/schemas'
+import { publicReadSignal } from '@/lib/supabase/public-read'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params
@@ -21,6 +22,8 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
     .select('content')
     .eq('type', 'contact')
     .is('deleted_at', null)
+    .abortSignal(publicReadSignal())
+    .retry(false)
     .single()
 
   const rawContent = data?.content?.[locale] ?? data?.content?.fr
