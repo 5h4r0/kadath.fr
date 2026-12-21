@@ -10,7 +10,7 @@ import { contactSchema } from '@/lib/utils/schemas'
 import { saveContactMessage } from '@/server/contact'
 import { allowAttempt, clientIp } from '@/server/rate-limit'
 
-const CONTACT_ADDRESS = 'thinktwice@sokol.fr'
+const CONTACT_ADDRESS = 'contact@onirophonia.com'
 
 type ContactResult = { success: true } | { success: false; error: string }
 

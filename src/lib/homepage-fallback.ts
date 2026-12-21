@@ -456,7 +456,7 @@ export const HOMEPAGE_FALLBACK: PageSection[] = [
           { city: 'Nîmes', address_1: '6 rue Massillon', address_2: '30000 Nîmes' },
         ],
         email_label: 'E-mail :',
-        email: 'thinktwice@sokol.fr',
+        email: 'contact@onirophonia.com',
         contacts: [
           {
             label: 'Contactez Stéphane Sokol directement',
@@ -484,7 +484,7 @@ export const HOMEPAGE_FALLBACK: PageSection[] = [
           { city: 'Nîmes', address_1: '6 rue Massillon', address_2: '30000 Nîmes' },
         ],
         email_label: 'Email:',
-        email: 'thinktwice@sokol.fr',
+        email: 'contact@onirophonia.com',
         contacts: [
           {
             label: 'Contact Stéphane Sokol directly',

@@ -217,6 +217,12 @@ describe('contact', () => {
     expect(rows).toHaveLength(1)
     expect(JSON.stringify(rows)).not.toContain('192.0.2.50')
     expect(sendMail).toHaveBeenCalledTimes(2)
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({ to: 'contact@onirophonia.com', replyTo: message.email }),
+    )
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({ to: message.email, replyTo: 'contact@onirophonia.com' }),
+    )
   })
 
   it('refuse un robot, sans rien garder', async () => {
