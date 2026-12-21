@@ -174,10 +174,14 @@ Les cinq secrets Firebase App Hosting et la config Upstash sont listés dans
 
 ### Pending / horizon
 
-- **Migration prévue vers le VPS Ionos (`sharo.fr`) — décision de Steph du 12/10/2026.**
-  Firebase App Hosting et Supabase sortent du projet. D'ici là, ne plus investir
-  dans du spécifique à ces deux plateformes. Ce que la migration implique :
-  - hébergement → VPS, voir le skill `/deploy-vps-sharo` (Docker, nginx, certbot) ;
+- **Migration prévue vers le VPS Ionos de Steph — décision du 12/10/2026.**
+  Le site garde son adresse, kadath.fr. Ce VPS héberge déjà sharo.fr et
+  lenecessaire.fr. Firebase App Hosting et Supabase sortent du projet. D'ici là,
+  ne plus investir dans du spécifique à ces deux plateformes. Ce que la
+  migration implique :
+  - hébergement → VPS, voir le skill `/deploy-vps-sharo` : Docker, derrière le
+    proxy Caddy commun, qui gère aussi les certificats ;
+  - mémoire → 1,8 Go partagés entre tous les sites : mesurer avant de migrer ;
   - Supabase Auth → authentification maison par cookie `httpOnly` + `secure`,
     comme z0mbiez0ne, ce qui rejoint la convention d'authentification globale ;
   - Supabase PostgreSQL → PostgreSQL sur le VPS. **Le RLS disparaît** : les 20
