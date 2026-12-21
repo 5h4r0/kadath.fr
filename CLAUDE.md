@@ -143,9 +143,8 @@ fixé par Caddy ; ne pas lire `X-Forwarded-For`, que le visiteur peut inventer.
 
 ### Pending / horizon
 
-- **En ligne sur le VPS depuis le 21/12/2026** (`DEPLOY.md`). Firebase et Supabase sont
-  gardés comme retour arrière : ne pousser ni `main` ni `dev` avant d'avoir coupé le
-  déploiement automatique de Firebase, qui remplacerait l'ancienne version.
+- **En ligne sur le VPS depuis le 21/12/2026** (`DEPLOY.md`). Firebase et Supabase
+  sont abandonnés. Ne pousser qu'une fois le projet Firebase supprimé : il redéploie au push.
 
 - **CookieYes** : un seul site gratuit par compte, enregistré pour kadath.fr
   (`NEXT_PUBLIC_COOKIEYES_ID`). Le bandeau n'est pas chargé sur thinktwice.sokol.fr. Changer

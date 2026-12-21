@@ -2,19 +2,15 @@
 
 > **En ligne depuis le 21/12/2026** sur kadath.fr et thinktwice.sokol.fr. Chaque
 > écriture sur le serveur, changement de DNS ou push sur GitHub demande l'accord de Steph.
-> Anciennes adresses, pour revenir à Firebase : `35.219.200.104` (`@` et `www` de
-> kadath.fr), `35.219.200.102` (`thinktwice` de sokol.fr).
 
 L'image est construite sur le poste : le VPS manquerait de mémoire. Le VPS a déjà
 Docker, le proxy Caddy commun et le PostgreSQL de Le Nécessaire (voir `deploy/README.md`
 du dépôt lenecessaire.fr).
 
-## ⚠️ Avant de pousser quoi que ce soit
+## ⚠️ Avant le premier push
 
-Firebase redéploie au push : `main` d'après l'ancienne doc, peut-être aussi `dev`. Ce
-code n'y fonctionnerait pas, et **le retour arrière compte sur Firebase**. Tant que la
-bascule n'est pas confirmée, désactiver le déploiement automatique dans la console
-Firebase (App Hosting → réglages du backend), ou ne fusionner ni sur `dev` ni sur `main`.
+Tant que le projet Firebase existe, il redéploie au push. Vérifier qu'il est supprimé,
+ou que son dépôt GitHub est déconnecté. Ensuite, pousser ne déploie plus rien.
 
 ## 1. Préparer le VPS (une fois)
 
@@ -132,11 +128,11 @@ for u in https://kadath.fr/fr https://kadath.fr/manage https://www.kadath.fr/fr 
 ssh vps 'cd ~/kadath && TAG=previous docker compose up -d'
 ```
 
-- **Avant la bascule complète** : remettre les anciennes adresses `A`. Firebase reprend
-  en 5 minutes environ. Les changements faits entre-temps sur le VPS n'y seront pas.
+- **Données** : restaurer la sauvegarde chiffrée de la nuit (voir `deploy/README.md` du
+  dépôt lenecessaire.fr).
 
-Garder Firebase, Supabase et `~/kadath-supabase-export` au moins 2 semaines, puis les supprimer avec l'accord de
-Steph.
+Firebase et Supabase sont abandonnés (décision de Steph, 21/12/2026) : on n'y revient plus.
+La dernière copie de Supabase est dans `~/kadath-supabase-export`, sur le poste.
 
 ## Mettre à jour ensuite
 
