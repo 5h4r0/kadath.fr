@@ -147,14 +147,9 @@ fixé par Caddy ; ne pas lire `X-Forwarded-For`, que le visiteur peut inventer.
   gardés comme retour arrière : ne pousser ni `main` ni `dev` avant d'avoir coupé le
   déploiement automatique de Firebase, qui remplacerait l'ancienne version.
 
-- **CookieYes — identifiant à confirmer à la reprise du projet.** Le code
-  utilise `ef1fc7682b16315dca7139faf311fc93` (repris de l'ancien code en dur,
-  désormais dans `NEXT_PUBLIC_COOKIEYES_ID`). Un autre identifiant circule :
-  `ca075d3de3f57eedb013bec0e6988855`. Vérifier dans le tableau de bord
-  CookieYes lequel correspond à kadath.fr avant la prochaine mise en ligne de
-  la bannière — avec le mauvais, elle chargera les réglages d'un autre site. Constat du
-  21/12/2026 : CookieYes refuse de s'afficher hors de l'adresse enregistrée dans son compte.
-
+- **CookieYes** : un seul site gratuit par compte, enregistré pour kadath.fr
+  (`NEXT_PUBLIC_COOKIEYES_ID`). Le bandeau n'est pas chargé sur thinktwice.sokol.fr. Changer
+  l'adresse chez CookieYes change aussi l'identifiant.
 - Section `contact` du CMS masquée : `/contact` affiche encore le contenu de secours.
 - `@dnd-kit` drag-and-drop `order_index` — différé
 - BUG-8 `contact@kadath.fr` bounce — mailbox non créée sur Ionos, forwarding à configurer
