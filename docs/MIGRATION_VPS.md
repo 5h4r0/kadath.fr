@@ -13,7 +13,7 @@ kadath.fr et tourne dans Docker sur le VPS, derrière le proxy Caddy commun.
 | # | Question | Proposition | Pourquoi |
 |---|---|---|---|
 | 1 | Garder les tables et les flux que le code n'utilise pas ? | Non, les retirer | Moins de code, moins de droits à vérifier. L'historique Git les conserve. |
-| 2 | Que devient thinktwice.sokol.fr, servi par la même application ? | Le rediriger (301) vers kadath.fr | Il s'arrêtera avec Firebase. Aujourd'hui, c'est l'adresse principale déclarée aux moteurs de recherche. |
+| 2 | Que devient thinktwice.sokol.fr, servi par la même application ? | **Servir le même site aux deux adresses, sans redirection** (choix de Steph, 21/12/2026) | Il s'arrêtera avec Firebase. Aujourd'hui, c'est l'adresse principale déclarée aux moteurs de recherche. |
 | 3 | PostgreSQL partagé ou à part ? | Partager celui de Le Nécessaire, avec une base et un utilisateur dédiés | Pas de second serveur en mémoire (30 Mo constatés, 256 Mo de plafond). |
 | 4 | Ajouter 1 Go de swap au VPS ? | Oui, avant la mise en ligne | Si tous les conteneurs atteignaient leur plafond, la mémoire ne suffirait pas. Demande `sudo`, donc Steph. |
 

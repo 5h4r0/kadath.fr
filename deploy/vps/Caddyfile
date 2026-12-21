@@ -1,7 +1,8 @@
 # Blocs à ajouter au Caddyfile commun, tenu dans le dépôt lenecessaire.fr
 # (deploy/proxy/Caddyfile). `no_probes` y est déjà défini. Pas de `https_only` ni de
 # `no_robots` : l'application envoie elle-même HSTS, et Google doit pouvoir lire le site.
-kadath.fr {
+# Même site aux deux adresses, sans redirection (choix de Steph, 21/12/2026).
+kadath.fr, thinktwice.sokol.fr {
 	import no_probes
 	request_body {
 		max_size 2MB
@@ -12,7 +13,7 @@ kadath.fr {
 	}
 }
 
-www.kadath.fr, thinktwice.sokol.fr {
+www.kadath.fr {
 	redir https://kadath.fr{uri} permanent
 }
 

@@ -108,7 +108,7 @@ ssh vps 'docker run --rm --network proxy curlimages/curl -s -o /dev/null -w "%{h
    elle, kadath.fr n'est pas sauvegardé.** Ajouter aussi kadath.fr à `watch.yml`.
 3. Changer les `A` de `@`, `www` et `manage` vers l'adresse du VPS. **Ne pas toucher aux
    `MX` ni aux `TXT`** : ce sont les e-mails. Même changement pour `thinktwice` dans la
-   zone de sokol.fr. Attendre que l'adresse du VPS réponde :
+   zone de sokol.fr : le même site répond aux deux adresses, sans redirection. Attendre que l'adresse du VPS réponde :
 
 ```bash
 getent ahostsv4 kadath.fr www.kadath.fr manage.kadath.fr thinktwice.sokol.fr
