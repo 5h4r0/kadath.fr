@@ -71,8 +71,18 @@ l'exporter maintenant**, avant une nouvelle mise en pause.
 2. Export complet avec `pg_dump` des schémas `public` et `auth`, rangé hors du dépôt,
    qui est public. Contrôle des fichiers des 4 buckets, probablement vides.
 3. Comparaison avec `supabase/seed.sql` pour repérer ce qui a changé en ligne.
-4. Import des seules 9 tables utiles. Les comptes sont recréés avec un nouveau mot de
+4. Import dans les 9 tables utiles, selon les écarts ci-dessous. Les comptes sont recréés avec un nouveau mot de
    passe : ceux de `seed.sql` sont publics et ne doivent servir qu'en local.
+
+**La base en ligne n'est pas celle du dépôt** (lecture publique du 21/12/2026) :
+- la page d'accueil s'y appelle `accueil`, alors que le code cherche `homepage` ;
+- elle n'a qu'une section visible, `references_slider`, sur les 11 attendues ;
+- la table `footer_legal_links` n'existe pas.
+
+L'accueil en ligne vient donc du contenu de secours du code, même quand Supabase
+répond. On part ainsi du schéma et des 11 sections du dépôt, après comparaison avec
+`homepage-fallback.ts`, et on reprend de l'export les textes des pages (les mentions
+légales ont été modifiées le 26/06/2026), les clients, projets, factures et messages.
 
 **Solution de repli vérifiée** : les 36 migrations et les deux fichiers `seed`
 s'appliquent sans erreur sur un PostgreSQL 16 nu (schémas `auth` et `storage`
