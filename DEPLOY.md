@@ -66,13 +66,21 @@ ssh vps 'docker image inspect kadath:latest >/dev/null 2>&1 && docker tag kadath
 ssh vps 'cd ~/kadath && docker compose run --rm app node scripts/db.mjs migrate'
 ```
 
-La première fois seulement : importer les données (étape 0 de
-[docs/MIGRATION_VPS.md](docs/MIGRATION_VPS.md)) ou ajouter le contenu de départ, qui
-comprend des clients et des factures **fictifs** :
+La première fois seulement, ajouter le contenu de départ, puis les données de l'ancienne
+base Supabase :
 
 ```bash
 ssh vps 'cd ~/kadath && docker compose run --rm app node scripts/db.mjs seed'
 ```
+
+```bash
+ssh vps 'docker exec -i lenecessaire-db-1 psql -U lenecessaire -d kadath -q' < ~/kadath-supabase-export/import.sql
+```
+
+`import.sql` reprend les mentions légales, la politique de confidentialité et les 26
+messages de contact, puis retire les clients, projets et factures d'exemple. Il peut être
+relancé sans doublon. Ce dossier n'existe que sur le poste de Steph et contient des
+données personnelles : **jamais dans un dépôt**.
 
 Créer le compte. Le mot de passe s'affiche une seule fois :
 
@@ -128,7 +136,7 @@ ssh vps 'cd ~/kadath && TAG=previous docker compose up -d'
 - **Avant la bascule complète** : remettre les anciennes adresses `A`. Firebase reprend
   en 5 minutes environ. Les changements faits entre-temps sur le VPS n'y seront pas.
 
-Garder Firebase et Supabase au moins 2 semaines, puis les supprimer avec l'accord de
+Garder Firebase, Supabase et `~/kadath-supabase-export` au moins 2 semaines, puis les supprimer avec l'accord de
 Steph.
 
 ## Mettre à jour ensuite
