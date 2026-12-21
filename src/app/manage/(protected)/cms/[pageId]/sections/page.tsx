@@ -1,7 +1,8 @@
-import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
+import { idSchema } from '@/lib/utils/schemas'
+import { requireRole } from '@/server/access'
+import { findPage, listSections } from '@/server/content'
 import { SectionEditor } from './SectionEditor'
 
 interface Props {
@@ -12,23 +13,10 @@ export const dynamic = 'force-dynamic'
 
 export default async function SectionsPage({ params }: Props) {
   const { pageId } = await params
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
-
-  const [pageResult, sectionsResult] = await Promise.all([
-    supabase.from('cms_pages').select('id, slug, title').eq('id', pageId).single(),
-    supabase
-      .from('page_sections')
-      .select('id, type, order_index, is_visible, content')
-      .eq('page_id', pageId)
-      .is('deleted_at', null)
-      .order('order_index', { ascending: true }),
-  ])
-
-  if (pageResult.error || !pageResult.data) notFound()
-
-  const page = pageResult.data
-  const sections = sectionsResult.data ?? []
+  const actor = await requireRole('editor')
+  const page = idSchema.safeParse(pageId).success ? await findPage(actor, pageId) : null
+  if (!page) notFound()
+  const sections = await listSections(actor, pageId)
 
   return (
     <div className="space-y-8">
@@ -45,12 +33,7 @@ export default async function SectionsPage({ params }: Props) {
           Sections ({sections.length})
         </h2>
 
-        {sections.length === 0 && (
-          <p className="text-sm text-[#666666]">
-            Aucune section. Exécuter{' '}
-            <code className="font-mono text-[#aaaaaa]">seed-sections.sql</code> pour initialiser.
-          </p>
-        )}
+        {sections.length === 0 && <p className="text-sm text-[#666666]">Aucune section.</p>}
 
         <div className="space-y-4">
           {sections.map((section) => (

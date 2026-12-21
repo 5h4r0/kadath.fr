@@ -1,4 +1,3 @@
-import { cookies } from 'next/headers'
 import {
   Table,
   TableBody,
@@ -7,29 +6,13 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { createClient } from '@/lib/supabase/server'
+import { requireRole } from '@/server/access'
+import { listInvoices } from '@/server/customers'
 
 export const dynamic = 'force-dynamic'
 
 export default async function InvoicesPage() {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
-
-  const { data: invoices, error } = await supabase
-    .from('invoices')
-    .select(
-      'id, number, status, amount_ht, tva_rate, issued_at, due_at, project_id, projects(title, client_id, clients(first_name, last_name))',
-    )
-    .is('deleted_at', null)
-    .order('issued_at', { ascending: false })
-
-  if (error) {
-    return (
-      <p className="text-sm text-red-400">
-        Erreur lors du chargement des factures : {error.message}
-      </p>
-    )
-  }
+  const invoices = await listInvoices(await requireRole('admin'))
 
   return (
     <div className="space-y-6">
@@ -47,29 +30,20 @@ export default async function InvoicesPage() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {invoices?.length === 0 && (
+          {invoices.length === 0 && (
             <TableRow>
               <TableCell colSpan={6} className="text-center text-[#666666]">
                 Aucune facture
               </TableCell>
             </TableRow>
           )}
-          {invoices?.map((invoice) => {
-            const project = Array.isArray(invoice.projects) ? invoice.projects[0] : invoice.projects
-            const client = project
-              ? Array.isArray(project.clients)
-                ? project.clients[0]
-                : project.clients
-              : null
-            const clientName = client
-              ? [client.first_name, client.last_name].filter(Boolean).join(' ')
-              : '—'
+          {invoices.map((invoice) => {
             const ttc = Number(invoice.amount_ht) * (1 + Number(invoice.tva_rate) / 100)
             return (
               <TableRow key={invoice.id}>
                 <TableCell className="font-mono text-white">{invoice.number}</TableCell>
-                <TableCell className="text-[#cccccc]">{clientName}</TableCell>
-                <TableCell className="text-[#cccccc]">{project?.title ?? '—'}</TableCell>
+                <TableCell className="text-[#cccccc]">{invoice.client_name}</TableCell>
+                <TableCell className="text-[#cccccc]">{invoice.project_title}</TableCell>
                 <TableCell>
                   <StatusBadge status={invoice.status} />
                 </TableCell>

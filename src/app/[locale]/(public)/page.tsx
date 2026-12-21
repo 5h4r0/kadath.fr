@@ -24,10 +24,6 @@ import {
 } from '@/lib/cms/schemas'
 import { fetchHomepageSections } from '@/lib/sections/fetch-homepage'
 
-// Vitrine ThinkTwice — Hero section
-// Revalidation toutes les 60s (page semi-dynamique, cf. CLAUDE.md)
-export const revalidate = 60
-
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params
   const sections = await fetchHomepageSections()

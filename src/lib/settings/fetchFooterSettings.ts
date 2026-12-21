@@ -1,64 +1,35 @@
-import { createClient } from '@supabase/supabase-js'
-import { publicReadSignal } from '@/lib/supabase/public-read'
-
-export interface FooterLegalLink {
-  id: string
-  zone: 'legal' | 'nav'
-  order_index: number
-  slug: string
-  title: string
-}
+import { type FooterLink, listFooterSettings, listPublicFooterLinks } from '@/server/content'
 
 export interface FooterSettings {
   copyright: { fr: string; en: string }
-  legalLinks: FooterLegalLink[]
-  navLinks: FooterLegalLink[]
+  legalLinks: FooterLink[]
+  navLinks: FooterLink[]
 }
 
+// Les valeurs sont enregistrées en JSON : "texte", guillemets compris.
+function readText(raw: string | undefined): string {
+  if (!raw) return ''
+  try {
+    const value: unknown = JSON.parse(raw)
+    return typeof value === 'string' ? value : ''
+  } catch {
+    return raw
+  }
+}
+
+/** Sans base, le footer s'affiche sans liens plutôt que de faire échouer la page. */
 export async function fetchFooterSettings(): Promise<FooterSettings> {
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL ?? '',
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY ?? '',
-  )
-
-  const [{ data: settingsData }, { data: linksData }] = await Promise.all([
-    supabase
-      .from('settings')
-      .select('key, value')
-      .in('key', ['footer_copyright_fr', 'footer_copyright_en'])
-      .abortSignal(publicReadSignal())
-      .retry(false),
-    supabase
-      .from('footer_legal_links')
-      .select('id, zone, order_index, cms_pages(slug, title)')
-      .order('zone')
-      .order('order_index')
-      .abortSignal(publicReadSignal())
-      .retry(false),
-  ])
-
-  const get = (key: string) => settingsData?.find((r) => r.key === key)?.value ?? null
-
-  const rawFr = get('footer_copyright_fr')
-  const rawEn = get('footer_copyright_en')
-
-  const allLinks: FooterLegalLink[] = (linksData ?? []).map((row) => {
-    const page = Array.isArray(row.cms_pages) ? row.cms_pages[0] : row.cms_pages
-    return {
-      id: row.id,
-      zone: row.zone as 'legal' | 'nav',
-      order_index: row.order_index,
-      slug: page?.slug ?? '',
-      title: page?.title ?? '',
-    }
+  const [settings, links] = await Promise.all([
+    listFooterSettings(),
+    listPublicFooterLinks(),
+  ]).catch((error: unknown) => {
+    console.error('[fetchFooterSettings]', error)
+    return [[], []] as const
   })
-
+  const text = (key: string) => readText(settings.find((row) => row.key === key)?.value)
   return {
-    copyright: {
-      fr: rawFr ? (JSON.parse(rawFr) as string) : '',
-      en: rawEn ? (JSON.parse(rawEn) as string) : '',
-    },
-    legalLinks: allLinks.filter((l) => l.zone === 'legal'),
-    navLinks: allLinks.filter((l) => l.zone === 'nav'),
+    copyright: { fr: text('footer_copyright_fr'), en: text('footer_copyright_en') },
+    legalLinks: links.filter((link) => link.zone === 'legal'),
+    navLinks: links.filter((link) => link.zone === 'nav'),
   }
 }

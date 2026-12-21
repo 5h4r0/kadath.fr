@@ -1,7 +1,8 @@
-import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
+import { idSchema } from '@/lib/utils/schemas'
+import { requireRole } from '@/server/access'
+import { findPage } from '@/server/content'
 import { DeleteButton } from './DeleteButton'
 import { PageMetaFields } from './PageMetaFields'
 import { PublishButton } from './PublishButton'
@@ -16,17 +17,9 @@ export const dynamic = 'force-dynamic'
 
 export default async function EditCmsPage({ params }: Props) {
   const { pageId } = await params
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
-
-  const { data: page, error } = await supabase
-    .from('cms_pages')
-    .select('id, slug, title, template, lang, robots, resume, sections, published, updated_at')
-    .eq('id', pageId)
-    .is('deleted_at', null)
-    .single()
-
-  if (error || !page) notFound()
+  const actor = await requireRole('editor')
+  const page = idSchema.safeParse(pageId).success ? await findPage(actor, pageId) : null
+  if (!page) notFound()
 
   return (
     <div className="max-w-3xl space-y-8">

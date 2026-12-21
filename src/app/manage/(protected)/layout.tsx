@@ -1,25 +1,17 @@
-import { cookies } from 'next/headers'
 import Link from 'next/link'
-import { redirect } from 'next/navigation'
 import { LogoutButton } from '@/components/admin/LogoutButton'
-import { createClient } from '@/lib/supabase/server'
+import { hasRole, type Role, requireRole } from '@/server/access'
 
-const NAV = [
-  { label: 'CMS', href: '/manage/cms' },
-  { label: 'Footer', href: '/manage/cms/footer' },
-  { label: 'Clients', href: '/manage/clients' },
-  { label: 'Projets', href: '/manage/projects' },
-  { label: 'Factures', href: '/manage/invoices' },
+const NAV: { label: string; href: string; role: Role }[] = [
+  { label: 'CMS', href: '/manage/cms', role: 'editor' },
+  { label: 'Footer', href: '/manage/cms/footer', role: 'editor' },
+  { label: 'Clients', href: '/manage/clients', role: 'admin' },
+  { label: 'Projets', href: '/manage/projects', role: 'admin' },
+  { label: 'Factures', href: '/manage/invoices', role: 'admin' },
 ]
 
 export default async function ProtectedLayout({ children }: { children: React.ReactNode }) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) redirect('/manage')
+  const actor = await requireRole('editor')
 
   return (
     <div className="flex min-h-screen bg-tt-bg font-grotesk text-white">
@@ -29,7 +21,7 @@ export default async function ProtectedLayout({ children }: { children: React.Re
             Backoffice
           </span>
           <nav className="flex flex-col gap-1">
-            {NAV.map(({ label, href }) => (
+            {NAV.filter(({ role }) => hasRole(actor.role, role)).map(({ label, href }) => (
               <Link
                 key={href}
                 href={href}

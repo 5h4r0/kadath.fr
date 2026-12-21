@@ -1,4 +1,3 @@
-import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import {
@@ -9,7 +8,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { createClient } from '@/lib/supabase/server'
+import { idSchema } from '@/lib/utils/schemas'
+import { requireRole } from '@/server/access'
+import { findClient, listInvoices, listProjects } from '@/server/customers'
 
 interface Props {
   params: Promise<{ id: string }>
@@ -19,40 +20,10 @@ export const dynamic = 'force-dynamic'
 
 export default async function ClientDetailPage({ params }: Props) {
   const { id } = await params
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
-
-  const [clientResult, projectsResult] = await Promise.all([
-    supabase
-      .from('clients')
-      .select(
-        'id, first_name, last_name, email, phone, siret, address, activity, description, notes, source, status, created_at',
-      )
-      .eq('id', id)
-      .single(),
-    supabase
-      .from('projects')
-      .select('id, name, status, created_at')
-      .eq('client_id', id)
-      .is('deleted_at', null)
-      .order('created_at', { ascending: false }),
-  ])
-
-  if (clientResult.error || !clientResult.data) notFound()
-
-  const client = clientResult.data
-  const projects = projectsResult.data ?? []
-
-  const projectIds = projects.map((p) => p.id)
-  const { data: invoices } =
-    projectIds.length > 0
-      ? await supabase
-          .from('invoices')
-          .select('id, number, status, amount_ht, tva_rate, due_at, issued_at')
-          .in('project_id', projectIds)
-          .is('deleted_at', null)
-          .order('issued_at', { ascending: false })
-      : { data: [] }
+  const actor = await requireRole('admin')
+  const client = idSchema.safeParse(id).success ? await findClient(actor, id) : null
+  if (!client) notFound()
+  const [projects, invoices] = await Promise.all([listProjects(actor, id), listInvoices(actor, id)])
 
   const fullName = [client.first_name, client.last_name].filter(Boolean).join(' ') || client.email
 
@@ -125,7 +96,7 @@ export default async function ClientDetailPage({ params }: Props) {
             )}
             {projects.map((project) => (
               <TableRow key={project.id}>
-                <TableCell className="text-white">{project.name}</TableCell>
+                <TableCell className="text-white">{project.title}</TableCell>
                 <TableCell>
                   <StatusBadge status={project.status} />
                 </TableCell>
@@ -141,7 +112,7 @@ export default async function ClientDetailPage({ params }: Props) {
       {/* Factures */}
       <section className="space-y-4">
         <h2 className="text-sm font-medium uppercase tracking-widest text-[#666666]">
-          Factures ({invoices?.length ?? 0})
+          Factures ({invoices.length})
         </h2>
         <Table>
           <TableHeader>
@@ -153,14 +124,14 @@ export default async function ClientDetailPage({ params }: Props) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {(!invoices || invoices.length === 0) && (
+            {invoices.length === 0 && (
               <TableRow>
                 <TableCell colSpan={4} className="text-center text-[#666666]">
                   Aucune facture
                 </TableCell>
               </TableRow>
             )}
-            {invoices?.map((invoice) => {
+            {invoices.map((invoice) => {
               const ttc = Number(invoice.amount_ht) * (1 + Number(invoice.tva_rate) / 100)
               return (
                 <TableRow key={invoice.id}>

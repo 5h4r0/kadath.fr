@@ -1,11 +1,7 @@
 'use client'
 
 import { useRef } from 'react'
-import {
-  addFooterLink,
-  removeFooterLink,
-  updateFooterLinkOrder,
-} from '@/app/manage/(protected)/cms/footer/actions'
+import { addFooterLink, removeFooterLink, updateFooterLinkOrder } from '@/app/actions/footer'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -14,7 +10,8 @@ interface LinkRow {
   id: string
   zone: string
   order_index: number
-  cms_pages: { slug: string; title: string } | { slug: string; title: string }[] | null
+  slug: string
+  title: string
 }
 
 interface PageOption {
@@ -26,12 +23,6 @@ interface PageOption {
 interface Props {
   links: LinkRow[]
   pages: PageOption[]
-}
-
-function getPageTitle(cms_pages: LinkRow['cms_pages']): string {
-  if (!cms_pages) return '—'
-  if (Array.isArray(cms_pages)) return cms_pages[0]?.title ?? '—'
-  return cms_pages.title
 }
 
 function ZoneSection({
@@ -46,11 +37,8 @@ function ZoneSection({
   pages: PageOption[]
 }) {
   const formRef = useRef<HTMLFormElement>(null)
-  const existingPageIds = links.map((l) => {
-    const page = Array.isArray(l.cms_pages) ? l.cms_pages[0] : l.cms_pages
-    return page?.slug ?? ''
-  })
-  const availablePages = pages.filter((p) => !existingPageIds.includes(p.slug))
+  const linkedSlugs = links.map((link) => link.slug)
+  const availablePages = pages.filter((p) => !linkedSlugs.includes(p.slug))
 
   return (
     <section className="space-y-4">
@@ -61,7 +49,7 @@ function ZoneSection({
       <ul className="space-y-2">
         {links.map((link) => (
           <li key={link.id} className="flex items-center gap-3">
-            <span className="flex-1 text-sm text-white/70">{getPageTitle(link.cms_pages)}</span>
+            <span className="flex-1 text-sm text-white/70">{link.title}</span>
             <form
               action={async (fd) => {
                 await updateFooterLinkOrder(

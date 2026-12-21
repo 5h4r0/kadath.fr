@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Source_Sans_3, Space_Grotesk } from 'next/font/google'
 import localFont from 'next/font/local'
+import { SITE_URL } from '@/lib/site-url'
 import './globals.css'
 
 const spaceGrotesk = Space_Grotesk({
@@ -28,10 +29,10 @@ const helveticaCondensed = localFont({
 })
 
 export const metadata: Metadata = {
-  title: { default: 'thinktwice', template: '%s | thinktwice.sokol.fr' },
+  title: { default: 'thinktwice', template: '%s | thinktwice' },
   description:
     'Création et Développement web — WordPress — Apps Next.js, TypeScript, Express.js, ReactJS',
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'https://thinktwice.sokol.fr'),
+  metadataBase: new URL(SITE_URL),
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -1,5 +1,5 @@
 // Source de vérité statique — miroir du contenu homepage actuel.
-// Utilisé comme fallback si Supabase est injoignable ou si la table est vide.
+// Utilisé si la base est injoignable ou vide, et comme contenu de départ (scripts/db.ts).
 // Mettre à jour ici si le contenu change avant que le CMS soit opérationnel.
 
 import type { PageSection } from '@/types/page-sections'

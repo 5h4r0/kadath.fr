@@ -1,6 +1,9 @@
 import { ClientForm } from '@/components/admin/ClientForm'
+import { requireRole } from '@/server/access'
 
-export default function NewClientPage() {
+export default async function NewClientPage() {
+  await requireRole('admin')
+
   return (
     <div className="max-w-2xl space-y-8">
       <div className="space-y-1">

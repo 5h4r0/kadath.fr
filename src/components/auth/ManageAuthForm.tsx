@@ -1,15 +1,12 @@
 'use client'
 
 import { useState } from 'react'
+import { signIn } from '@/app/actions/session'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
-interface Props {
-  error?: string
-}
-
-export function ManageAuthForm({ error: propError }: Props) {
+export function ManageAuthForm() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -36,15 +33,9 @@ export function ManageAuthForm({ error: propError }: Props) {
     setError(null)
     setLoading(true)
 
-    const res = await fetch('/manage/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: emailVal, password: passwordVal }),
-    })
-
-    if (!res.ok) {
-      const { error: msg } = await res.json()
-      setError(msg)
+    const result = await signIn({ email: emailVal, password: passwordVal })
+    if (result) {
+      setError(result.error)
       setLoading(false)
       return
     }
@@ -93,11 +84,6 @@ export function ManageAuthForm({ error: propError }: Props) {
       </Button>
 
       {error && <p className="text-center text-sm text-red-400">{error}</p>}
-      {propError === 'link_expired' && (
-        <p className="text-center text-sm text-red-400">
-          Ce lien a expiré. Contactez votre administrateur.
-        </p>
-      )}
     </form>
   )
 }

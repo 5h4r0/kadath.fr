@@ -1,13 +1,7 @@
 import type { MetadataRoute } from 'next'
+import { SITE_URL } from '@/lib/site-url'
 
-// La barre finale est retirée : en production la variable en portait une,
-// et le sitemap servait des URL en double barre (https://…//fr).
-const baseUrl = (process.env.NEXT_PUBLIC_APP_URL ?? 'https://thinktwice.sokol.fr').replace(
-  /\/+$/,
-  '',
-)
-
-const protectedPaths = ['/.env', '/.git', '/api/', '/customer/', '/manage/']
+const protectedPaths = ['/.env', '/.git', '/api/', '/manage/']
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -22,6 +16,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: protectedPaths,
       },
     ],
-    sitemap: `${baseUrl}/sitemap.xml`,
+    sitemap: `${SITE_URL}/sitemap.xml`,
   }
 }

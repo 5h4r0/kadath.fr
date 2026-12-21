@@ -1,5 +1,9 @@
 import SiteFooter from '@/components/SiteFooter'
 
+// Pages lues en base à chaque visite : quelques millisecondes sur le même serveur,
+// et une modification du CMS se voit aussitôt.
+export const dynamic = 'force-dynamic'
+
 export default async function PublicLayout({
   children,
   params,

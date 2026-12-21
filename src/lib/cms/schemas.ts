@@ -110,6 +110,26 @@ export const ContactContentSchema = z.object({
 export const ReferencesSliderContentSchema = z.object({})
 export type ReferencesSliderContent = z.infer<typeof ReferencesSliderContentSchema>
 
+const SCHEMAS: Record<string, z.ZodType> = {
+  hero: HeroContentSchema,
+  value_prop: ValuePropContentSchema,
+  social_proof: SocialProofContentSchema,
+  problem_solution: ProblemSolutionContentSchema,
+  methodology: MethodologyContentSchema,
+  deliverables: DeliverablesContentSchema,
+  offers: OffersContentSchema,
+  options: OptionsContentSchema,
+  team: TeamContentSchema,
+  references_slider: ReferencesSliderContentSchema,
+  contact: ContactContentSchema,
+}
+
+/** Contenu d'une section : le français est requis, l'anglais facultatif. */
+export function sectionContentSchema(type: string) {
+  const content = SCHEMAS[type] ?? z.record(z.string(), z.unknown())
+  return z.strictObject({ fr: content, en: content.optional() })
+}
+
 export type HeroContent = z.infer<typeof HeroContentSchema>
 export type ValuePropContent = z.infer<typeof ValuePropContentSchema>
 export type SocialProofContent = z.infer<typeof SocialProofContentSchema>

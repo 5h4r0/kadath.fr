@@ -1,4 +1,3 @@
-import { cookies } from 'next/headers'
 import {
   Table,
   TableBody,
@@ -7,27 +6,13 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { createClient } from '@/lib/supabase/server'
+import { requireRole } from '@/server/access'
+import { listClients } from '@/server/customers'
 
 export const dynamic = 'force-dynamic'
 
 export default async function ClientsPage() {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
-
-  const { data: clients, error } = await supabase
-    .from('clients')
-    .select('id, first_name, last_name, email, status, created_at')
-    .is('deleted_at', null)
-    .order('created_at', { ascending: false })
-
-  if (error) {
-    return (
-      <p className="text-sm text-red-400">
-        Erreur lors du chargement des clients : {error.message}
-      </p>
-    )
-  }
+  const clients = await listClients(await requireRole('admin'))
 
   return (
     <div className="space-y-6">
@@ -52,14 +37,14 @@ export default async function ClientsPage() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {clients?.length === 0 && (
+          {clients.length === 0 && (
             <TableRow>
               <TableCell colSpan={5} className="text-center text-[#666666]">
                 Aucun client
               </TableCell>
             </TableRow>
           )}
-          {clients?.map((client) => (
+          {clients.map((client) => (
             <TableRow key={client.id}>
               <TableCell className="text-white">
                 {[client.first_name, client.last_name].filter(Boolean).join(' ') || '—'}

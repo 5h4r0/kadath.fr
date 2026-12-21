@@ -1,39 +1,38 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { cookies } from 'next/headers'
-import { createClient } from '@/lib/supabase/server'
+import { z } from 'zod'
+import { sectionContentSchema } from '@/lib/cms/schemas'
+import { idSchema } from '@/lib/utils/schemas'
+import { requireRole } from '@/server/access'
+import { findSectionType, saveSectionContent, setSectionVisibility } from '@/server/content'
 
-export async function updateSection(id: string, content: Record<string, unknown>) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+type Result = { error: string | null }
 
-  const { error } = await supabase
-    .from('page_sections')
-    .update({ content })
-    .eq('id', id)
-    .is('deleted_at', null)
+export async function updateSection(id: string, content: unknown): Promise<Result> {
+  const actor = await requireRole('editor')
+  const sectionId = idSchema.safeParse(id)
+  const type = sectionId.success ? await findSectionType(actor, sectionId.data) : null
+  if (!sectionId.success || !type) return { error: 'Section introuvable.' }
 
-  if (error) return { error: error.message }
+  // Un contenu incomplet faisait disparaître la section du site, sans message.
+  const parsed = sectionContentSchema(type).safeParse(content)
+  if (!parsed.success) {
+    const [issue] = parsed.error.issues
+    return { error: `Contenu invalide (${issue?.path.join('.')}) : ${issue?.message}` }
+  }
 
-  revalidatePath('/manage/cms', 'page')
+  await saveSectionContent(actor, sectionId.data, parsed.data)
   revalidatePath('/', 'layout')
   return { error: null }
 }
 
-export async function toggleSectionVisibility(id: string, visible: boolean) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+export async function toggleSectionVisibility(id: string, visible: boolean): Promise<Result> {
+  const actor = await requireRole('editor')
+  const parsed = z.tuple([idSchema, z.boolean()]).safeParse([id, visible])
+  if (!parsed.success) return { error: 'Données invalides.' }
 
-  const { error } = await supabase
-    .from('page_sections')
-    .update({ is_visible: visible })
-    .eq('id', id)
-    .is('deleted_at', null)
-
-  if (error) return { error: error.message }
-
-  revalidatePath('/manage/cms', 'page')
+  await setSectionVisibility(actor, ...parsed.data)
   revalidatePath('/', 'layout')
   return { error: null }
 }

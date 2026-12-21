@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'thinktwice.sokol.fr',
+    name: 'thinktwice',
     short_name: 'kadath',
     description: 'Développeur web freelance',
     start_url: '/',

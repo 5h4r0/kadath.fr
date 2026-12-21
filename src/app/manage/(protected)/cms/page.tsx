@@ -1,25 +1,12 @@
-import { cookies } from 'next/headers'
 import Link from 'next/link'
-import { createClient } from '@/lib/supabase/server'
+import { requireRole } from '@/server/access'
+import { listPages } from '@/server/content'
 import { PagesList } from './PagesList'
 
 export const dynamic = 'force-dynamic'
 
 export default async function CmsPage() {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
-
-  const { data: pages, error } = await supabase
-    .from('cms_pages')
-    .select('id, slug, title, template, lang, published, updated_at, created_at')
-    .is('deleted_at', null)
-    .order('menu_order', { ascending: true })
-
-  if (error) {
-    return (
-      <p className="text-sm text-red-400">Erreur lors du chargement des pages : {error.message}</p>
-    )
-  }
+  const pages = await listPages(await requireRole('editor'))
 
   return (
     <div className="space-y-6">
@@ -33,7 +20,7 @@ export default async function CmsPage() {
         </Link>
       </div>
 
-      <PagesList pages={pages ?? []} />
+      <PagesList pages={pages} />
     </div>
   )
 }

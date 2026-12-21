@@ -1,80 +1,60 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
+import { newPageSchema, pageChangesSchema } from '@/lib/cms/page-schemas'
+import { idSchema } from '@/lib/utils/schemas'
+import { requireRole } from '@/server/access'
+import { archivePage, insertPage, savePage } from '@/server/content'
+import { isUniqueViolation } from '@/server/db'
 
-export async function createPage(data: {
-  title: string
-  slug: string
-  template: string
-  lang: string
-  robots: string
-}) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+type Result = { error: string | null }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+const INVALID = 'Données invalides.'
 
-  const { data: page, error } = await supabase
-    .from('cms_pages')
-    .insert({
-      title: data.title,
-      slug: data.slug,
-      template: data.template,
-      lang: data.lang,
-      robots: data.robots,
-      author_id: user?.id ?? null,
-      published: false,
-      sections: [],
-      galerie: [],
-    })
-    .select('id')
-    .single()
-
-  if (error) return { error: error.message }
-
-  revalidatePath('/manage/cms', 'page')
-  redirect(`/manage/cms/${page.id}/edit`)
+function explain(error: unknown): string {
+  if (isUniqueViolation(error)) return 'Ce slug est déjà utilisé par une autre page.'
+  console.error('[cms]', error)
+  return "Erreur d'enregistrement."
 }
 
-export async function updatePage(
-  id: string,
-  data: {
-    title?: string
-    slug?: string
-    template?: string
-    sections?: unknown
-    published?: boolean
-    robots?: string
-    resume?: string
-  },
-) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+export async function createPage(input: unknown): Promise<Result> {
+  const actor = await requireRole('editor')
+  const parsed = newPageSchema.safeParse(input)
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? INVALID }
 
-  const { error } = await supabase.from('cms_pages').update(data).eq('id', id)
-
-  if (error) return { error: error.message }
-
+  let id: string
+  try {
+    id = await insertPage(actor, parsed.data)
+  } catch (error) {
+    return { error: explain(error) }
+  }
   revalidatePath('/manage/cms', 'page')
+  redirect(`/manage/cms/${id}/edit`)
+}
+
+export async function updatePage(id: string, input: unknown): Promise<Result> {
+  const actor = await requireRole('editor')
+  const pageId = idSchema.safeParse(id)
+  const parsed = pageChangesSchema.safeParse(input)
+  if (!pageId.success) return { error: INVALID }
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? INVALID }
+
+  try {
+    if (!(await savePage(actor, pageId.data, parsed.data))) return { error: 'Page introuvable.' }
+  } catch (error) {
+    return { error: explain(error) }
+  }
+  revalidatePath('/', 'layout')
   return { error: null }
 }
 
-export async function deletePage(id: string) {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
+export async function deletePage(id: string): Promise<Result> {
+  const actor = await requireRole('editor')
+  const pageId = idSchema.safeParse(id)
+  if (!pageId.success) return { error: INVALID }
 
-  const { error } = await supabase
-    .from('cms_pages')
-    .update({ deleted_at: new Date().toISOString(), published: false })
-    .eq('id', id)
-
-  if (error) return { error: error.message }
-
-  revalidatePath('/manage/cms', 'page')
+  await archivePage(actor, pageId.data)
+  revalidatePath('/', 'layout')
   return { error: null }
 }

@@ -1,0 +1,41 @@
+# kadath.fr en local. `docker compose up -d db` suffit pour `pnpm dev` et les tests.
+# L'application (`--profile app`) tourne avec les mêmes limites que sur le VPS.
+name: kadath
+
+services:
+  db:
+    image: postgres:16-alpine
+    command: postgres -c shared_buffers=64MB -c max_connections=40
+    environment:
+      POSTGRES_USER: kadath
+      POSTGRES_PASSWORD: kadath
+      POSTGRES_DB: kadath
+    ports:
+      - 127.0.0.1:5434:5432
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U kadath"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+  app:
+    image: kadath:latest
+    build: .
+    profiles: [app]
+    environment:
+      DATABASE_URL: postgresql://kadath:kadath@db:5432/kadath
+      NODE_OPTIONS: --max-old-space-size=160
+      # Clé de test de Cloudflare : accepte tout.
+      TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+    ports:
+      - 127.0.0.1:3200:3000
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 256m
+
+volumes:
+  pgdata:

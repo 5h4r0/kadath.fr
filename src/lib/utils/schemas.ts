@@ -10,54 +10,36 @@ export const contactSchema = z.object({
   locale: z.enum(['fr', 'en']),
 })
 
-export const passwordSchema = z
-  .string()
-  .min(10, 'Minimum 10 caractères')
-  .max(30, 'Maximum 30 caractères')
-  .regex(/[A-Z]/, 'Au moins une majuscule')
-  .regex(/[0-9]/, 'Au moins un chiffre')
-  .regex(/[^A-Za-z0-9]/, 'Au moins un caractère spécial')
+/** Identifiant de ligne. `guid` : ceux du contenu de départ ne suivent pas la norme UUID. */
+export const idSchema = z.guid()
 
-export const clientProfileSchema = z.object({
-  first_name: z.string().min(1).max(100),
-  last_name: z.string().min(1).max(100),
-  email: z.email(),
-  phone: z.string().optional(),
-  siret: z.string().length(14).optional(),
-  address: z.string().max(500).optional(),
-  activity: z.string().max(255).optional(),
-})
-
-export const quoteSchema = z.object({
-  client_id: z.guid(),
-  title: z.string().min(1).max(255),
-  description: z.string().max(5000).optional(),
-  amount: z.number().positive(),
-  valid_until: z.iso.datetime().optional(),
-})
-
-export const invoiceSchema = z.object({
-  client_id: z.guid(),
-  quote_id: z.guid().optional(),
-  title: z.string().min(1).max(255),
-  amount: z.number().positive(),
-  due_date: z.iso.datetime().optional(),
-})
-
-export const cmsPageSchema = z.object({
-  title: z.string().min(1).max(255),
-  slug: z
+const optionalText = (max: number) =>
+  z
     .string()
-    .min(1)
-    .max(255)
-    .regex(/^[a-z0-9-]+$/),
-  content: z.string(),
-  status: z.enum(['draft', 'published', 'archived']),
-  meta_description: z.string().max(160).optional(),
+    .trim()
+    .max(max)
+    .transform((value) => value || null)
+
+export const clientSchema = z.object({
+  first_name: optionalText(100),
+  last_name: optionalText(100),
+  email: z.email('Email invalide.'),
+  phone: optionalText(50),
+  siret: optionalText(20),
+  address: optionalText(500),
+  activity: optionalText(255),
+  description: optionalText(5000),
+  notes: optionalText(5000),
+  source: z
+    .enum(['', 'referral', 'portfolio', 'linkedin', 'other'])
+    .transform((value) => value || null),
+  status: z.enum(['prospect', 'active', 'inactive', 'archived']),
+})
+
+export const footerLinkSchema = z.object({
+  cms_page_id: idSchema,
+  zone: z.enum(['legal', 'nav']),
+  order_index: z.coerce.number().int().min(0).max(1000),
 })
 
 export type ContactInput = z.infer<typeof contactSchema>
-export type ClientProfileInput = z.infer<typeof clientProfileSchema>
-export type QuoteInput = z.infer<typeof quoteSchema>
-export type InvoiceInput = z.infer<typeof invoiceSchema>
-export type CmsPageInput = z.infer<typeof cmsPageSchema>

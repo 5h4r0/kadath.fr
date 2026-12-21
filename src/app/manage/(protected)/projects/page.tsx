@@ -1,4 +1,3 @@
-import { cookies } from 'next/headers'
 import {
   Table,
   TableBody,
@@ -7,27 +6,13 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { createClient } from '@/lib/supabase/server'
+import { requireRole } from '@/server/access'
+import { listProjects } from '@/server/customers'
 
 export const dynamic = 'force-dynamic'
 
 export default async function ProjectsPage() {
-  const cookieStore = await cookies()
-  const supabase = createClient(cookieStore)
-
-  const { data: projects, error } = await supabase
-    .from('projects')
-    .select('id, title, status, start_date, end_date, client_id, clients(first_name, last_name)')
-    .is('deleted_at', null)
-    .order('created_at', { ascending: false })
-
-  if (error) {
-    return (
-      <p className="text-sm text-red-400">
-        Erreur lors du chargement des projets : {error.message}
-      </p>
-    )
-  }
+  const projects = await listProjects(await requireRole('admin'))
 
   return (
     <div className="space-y-6">
@@ -44,36 +29,30 @@ export default async function ProjectsPage() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {projects?.length === 0 && (
+          {projects.length === 0 && (
             <TableRow>
               <TableCell colSpan={5} className="text-center text-[#666666]">
                 Aucun projet
               </TableCell>
             </TableRow>
           )}
-          {projects?.map((project) => {
-            const client = Array.isArray(project.clients) ? project.clients[0] : project.clients
-            const clientName = client
-              ? [client.first_name, client.last_name].filter(Boolean).join(' ')
-              : '—'
-            return (
-              <TableRow key={project.id}>
-                <TableCell className="text-white">{project.title}</TableCell>
-                <TableCell className="text-[#cccccc]">{clientName}</TableCell>
-                <TableCell>
-                  <StatusBadge status={project.status} />
-                </TableCell>
-                <TableCell className="text-[#999999]">
-                  {project.start_date
-                    ? new Date(project.start_date).toLocaleDateString('fr-FR')
-                    : '—'}
-                </TableCell>
-                <TableCell className="text-[#999999]">
-                  {project.end_date ? new Date(project.end_date).toLocaleDateString('fr-FR') : '—'}
-                </TableCell>
-              </TableRow>
-            )
-          })}
+          {projects.map((project) => (
+            <TableRow key={project.id}>
+              <TableCell className="text-white">{project.title}</TableCell>
+              <TableCell className="text-[#cccccc]">{project.client_name}</TableCell>
+              <TableCell>
+                <StatusBadge status={project.status} />
+              </TableCell>
+              <TableCell className="text-[#999999]">
+                {project.start_date
+                  ? new Date(project.start_date).toLocaleDateString('fr-FR')
+                  : '—'}
+              </TableCell>
+              <TableCell className="text-[#999999]">
+                {project.end_date ? new Date(project.end_date).toLocaleDateString('fr-FR') : '—'}
+              </TableCell>
+            </TableRow>
+          ))}
         </TableBody>
       </Table>
     </div>

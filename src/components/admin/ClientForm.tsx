@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { archiveClientAction, createClientAction, updateClientAction } from '@/lib/actions/clients'
+import { archiveClientAction, createClientAction, updateClientAction } from '@/app/actions/clients'
 
 interface ClientFormProps {
   initial?: {

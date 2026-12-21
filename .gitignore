@@ -35,11 +35,4 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Supabase
-/.supabase
-/supabase/.temp
-
-# Firebase
-firebase-debug.log
-.firebase/
 .gstack/

@@ -4,20 +4,19 @@ import createNextIntlPlugin from 'next-intl/plugin'
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
 
 const isDev = process.env.NODE_ENV === 'development'
-const supabaseConnectSrc = isDev
-  ? 'https://*.supabase.co http://localhost:54321 ws://localhost:54321 http://127.0.0.1:54321 ws://127.0.0.1:54321 http://172.20.37.255:54321 ws://172.20.37.255:54321'
-  : 'https://*.supabase.co'
-
 const cspHeader = {
   key: 'Content-Security-Policy',
   value: [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://challenges.cloudflare.com https://cdn-cookieyes.com",
+    "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://cdn-cookieyes.com",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://*.supabase.co https://cdn-cookieyes.com",
+    "img-src 'self' data: blob: https://cdn-cookieyes.com",
     "font-src 'self'",
-    `connect-src 'self' ${supabaseConnectSrc} https://api.stripe.com https://cdn-cookieyes.com https://log.cookieyes.com`,
-    'frame-src https://js.stripe.com https://challenges.cloudflare.com https://sokol.fr',
+    "connect-src 'self' https://cdn-cookieyes.com https://log.cookieyes.com",
+    'frame-src https://challenges.cloudflare.com https://sokol.fr',
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
   ].join('; '),
 }
 
@@ -31,12 +30,12 @@ const securityHeaders = [
 ]
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ['@react-pdf/renderer', 'isomorphic-dompurify', 'jsdom'],
-  images: {
-    remotePatterns: [
-      { protocol: 'https', hostname: '*.supabase.co', pathname: '/storage/v1/object/**' },
-    ],
-  },
+  output: 'standalone',
+  poweredByHeader: false,
+  serverExternalPackages: ['pg', 'nodemailer'],
+  // Mémoire comptée sur le VPS : 8 Mo de cache au lieu de 50, rien sur le disque.
+  cacheMaxMemorySize: 8 * 1024 * 1024,
+  experimental: { isrFlushToDisk: false },
   async headers() {
     return [
       {
